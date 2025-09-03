@@ -112,6 +112,13 @@ export default function HomeScreen() {
       await loadModel(WHISPER_TINY, {
         modelType: "whisper",
         downloadOnly: true,
+        modelConfig: {
+          mode: "caption",
+          output_format: "plaintext",
+          min_seconds: 1,
+          max_seconds: 10,
+          audio_format: "s16le",
+        },
         onProgress: (progress) => {
           setDownloadProgress({
             ...progress,
@@ -128,6 +135,13 @@ export default function HomeScreen() {
       // Load Whisper into memory
       const whisperId = await loadModel(WHISPER_TINY, {
         modelType: "whisper",
+        modelConfig: {
+          mode: "caption",
+          output_format: "plaintext",
+          min_seconds: 1,
+          max_seconds: 10,
+          audio_format: "s16le", // 16-bit signed PCM little-endian (matches Speechmatics output)
+        },
       });
       
       setModelId(llmId);
@@ -276,18 +290,25 @@ export default function HomeScreen() {
       // Combine all audio chunks into a single buffer
       const audioBufferForTranscription = Buffer.concat(audioBuffer);
       
-      // Transcribe the audio
-      const transcription = await transcribe(whisperModelId, audioBufferForTranscription);
+      console.log(`Transcribing audio buffer of size: ${audioBufferForTranscription.length} bytes`);
+      
+      // Convert buffer to base64 string for transcription
+      const audioBase64 = audioBufferForTranscription.toString('base64');
+      
+      // Transcribe the audio using base64 encoded data
+      const transcription = await transcribe(whisperModelId, audioBase64);
       
       if (transcription.trim()) {
+        console.log('Transcription successful:', transcription.trim());
         setInputText(transcription.trim());
       } else {
+        console.log('No speech detected in transcription');
         Alert.alert('No Speech', 'No speech was detected in the recording. Please try again.');
       }
       
     } catch (error) {
       console.error('Transcription failed:', error);
-      Alert.alert('Transcription Error', 'Failed to transcribe audio. Please try again.');
+      Alert.alert('Transcription Error', `Failed to transcribe audio: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
       setIsTranscribing(false);
       setAudioBuffer([]);
